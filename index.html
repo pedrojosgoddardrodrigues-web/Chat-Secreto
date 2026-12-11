@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#008069">
+<title>Canal</title>
+<style>
+:root{
+  --head:#008069;--head-text:#fff;--bg:#efeae2;--dots:#d9d2c5;
+  --me:#d9fdd3;--them:#fff;--text:#111b21;--mute:#667781;--bar:#f0f2f5;--input:#fff;--send:#00a884;--pill:#fff;--tick:#53bdeb;
+}
+@media (prefers-color-scheme: dark){:root{
+  --head:#202c33;--head-text:#e9edef;--bg:#0b141a;--dots:#111d25;
+  --me:#005c4b;--them:#202c33;--text:#e9edef;--mute:#8696a0;--bar:#202c33;--input:#2a3942;--send:#00a884;--pill:#182229;--tick:#53bdeb;
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);background:var(--bg);display:flex;flex-direction:column;max-width:720px;margin:0 auto}
+[hidden]{display:none!important}
+
+/* topo */
+.top{background:var(--head);color:var(--head-text);padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.avatar{width:40px;height:40px;border-radius:50%;background:#dfe5e7;color:#54656f;display:grid;place-items:center;font-weight:600;font-size:18px;flex-shrink:0}
+.who{min-width:0}
+.who b{display:block;font-size:17px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status{font-size:13px;opacity:.8}
+.out{margin-left:auto;background:none;border:0;color:inherit;font:inherit;font-size:14px;opacity:.85;padding:8px;cursor:pointer}
+
+/* login */
+#login{flex:1;display:flex;flex-direction:column;background:var(--bg)}
+#login .hero{background:var(--head);color:var(--head-text);padding:calc(28px + env(safe-area-inset-top)) 24px 56px}
+#login .hero h1{margin:0 0 6px;font-size:22px;font-weight:500}
+#login .hero p{margin:0;opacity:.85;font-size:14px}
+.card{background:var(--them);margin:-32px 16px 0;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.card label{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
+.card input{width:100%;font:inherit;color:var(--text);background:transparent;border:0;border-bottom:2px solid var(--mute);padding:6px 2px;outline:0;border-radius:0}
+.card input:focus{border-color:var(--send)}
+.btn{font:inherit;font-weight:600;color:#fff;background:var(--send);border:0;border-radius:24px;padding:12px;cursor:pointer}
+.btn:disabled{opacity:.5}
+.note{font-size:12.5px;color:var(--mute);text-align:center;margin:16px 28px}
+
+/* conversa */
+#chat{flex:1;display:flex;flex-direction:column;min-height:0}
+#log{flex:1;overflow-y:auto;padding:10px 8px 6px;display:flex;flex-direction:column;
+  background-color:var(--bg);background-image:radial-gradient(var(--dots) 1.2px,transparent 1.4px);background-size:22px 22px}
+.pill{align-self:center;background:var(--pill);color:var(--mute);font-size:12.5px;padding:4px 12px;border-radius:8px;margin:8px 0;box-shadow:0 1px 1px rgba(0,0,0,.12);text-align:center;max-width:86%}
+.row{display:flex;margin-top:2px}
+.row.me{justify-content:flex-end}
+.row.first{margin-top:8px}
+.bubble{max-width:82%;padding:6px 8px 5px 9px;border-radius:8px;box-shadow:0 1px 1px rgba(0,0,0,.13);position:relative;word-wrap:break-word;overflow-wrap:anywhere}
+.me .bubble{background:var(--me)}
+.them .bubble{background:var(--them)}
+.me.first .bubble{border-top-right-radius:0}
+.them.first .bubble{border-top-left-radius:0}
+.author{display:block;font-size:12.5px;font-weight:600;color:#06a07c;margin-bottom:1px}
+.txt{white-space:pre-wrap}
+.meta{float:right;margin:6px 0 -3px 10px;font-size:11px;color:var(--mute);display:inline-flex;align-items:center;gap:3px;line-height:1}
+.tick{color:var(--tick);font-size:13px}
+.bubble audio{display:block;width:min(260px,65vw);height:38px;margin:5px 0 2px}
+.msg-actions{display:flex;justify-content:flex-end;gap:10px;clear:both;padding-top:5px}
+.msg-actions button{border:0;background:transparent;color:var(--mute);font-size:11px;padding:2px 0;cursor:pointer}
+.audio-label{font-size:13px;color:var(--mute)}
+#recordingStatus{padding:5px 14px;background:var(--bar);color:#c62828;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+#recordingStatus .dot{width:9px;height:9px;border-radius:50%;background:#e53935;animation:recPulse 1s infinite}
+@keyframes recPulse{50%{opacity:.25}}
+#record:disabled{opacity:.55}
+
+/* barra de envio */
+form{display:flex;align-items:flex-end;gap:8px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--bar);flex-shrink:0}
+form input{flex:1;min-width:0;font:inherit;color:var(--text);background:var(--input);border:0;border-radius:22px;padding:11px 16px;outline:0}
+form input::placeholder{color:var(--mute)}
+.send{width:46px;height:46px;border-radius:50%;border:0;background:var(--send);color:#fff;display:grid;place-items:center;cursor:pointer;flex-shrink:0}
+.send svg{width:22px;height:22px;fill:currentColor}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <div class="hero">
+    <h1>Canal</h1>
+    <p>Conversa privada entre vocês duas</p>
+  </div>
+  <div class="card">
+    <div><label for="name">Seu nome</label><input id="name" autocomplete="off"></div>
+    <div><label for="room">Nome da sala</label><input id="room" autocomplete="off" autocapitalize="none"></div>
+    <div><label for="pass">Senha</label><input id="pass" type="password" autocomplete="off"></div>
+    <button class="btn" id="go">Entrar</button>
+  </div>
+  <p class="note">🔒 As mensagens são criptografadas no seu aparelho e ficam guardadas por cerca de 12 horas. Usem a mesma sala e a mesma senha.</p>
+</section>
+
+<section id="chat" hidden>
+  <div class="top">
+    <div class="avatar" id="av">C</div>
+    <div class="who"><b id="title">Canal</b><span id="status">conectando…</span></div>
+    <button class="out" id="out">Sair</button>
+  </div>
+  <div id="log"></div>
+  <div id="recordingStatus" hidden><span class="dot"></span><span id="recordingText">Gravando 00:00</span></div>
+  <form id="f">
+    <button class="send" type="button" id="record" aria-label="Gravar áudio" title="Gravar áudio" style="background:var(--head)">
+      <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21h2v-3.07A7 7 0 0 0 19 11z"/></svg>
+    </button>
+    <input id="msg" placeholder="Mensagem" autocomplete="off" enterkeyhint="send">
+    <button class="send" aria-label="Enviar" type="submit">
+      <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+    </button>
+  </form>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const SERVER = 'https://ntfy.sh/';
+
+let key, topic, myName, myId, lastUser = null, lastDay = null;
+const audioParts = new Map();
+let recorder = null, recordingStream = null, recordingStarted = 0, recordingTimer = null;
+const hiddenLocal = new Set(JSON.parse(localStorage.getItem('canal-hidden-local') || '[]'));
+const hiddenAll = new Set(JSON.parse(localStorage.getItem('canal-hidden-all') || '[]'));
+try { myId = localStorage.getItem('uid'); } catch {}
+if(!myId){
+  myId = crypto.randomUUID();
+  try { localStorage.setItem('uid', myId); } catch {}
+}
+
+async function sha(s){
+  const h = await crypto.subtle.digest('SHA-256', enc.encode(s));
+  return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2,'0')).join('').slice(0,32);
+}
+async function deriveKey(pass, room){
+  const base = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    {name:'PBKDF2', salt: enc.encode('canal:' + room), iterations: 200000, hash:'SHA-256'},
+    base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function encrypt(obj){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const c = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, enc.encode(JSON.stringify(obj)));
+  return b64(iv) + '.' + b64(c);
+}
+async function decrypt(s){
+  const [iv, c] = s.split('.');
+  const p = await crypto.subtle.decrypt({name:'AES-GCM', iv: unb64(iv)}, key, unb64(c));
+  return JSON.parse(dec.decode(p));
+}
+
+function scrollDown(){ const l = $('log'); l.scrollTop = l.scrollHeight; }
+function pill(text){
+  const d = document.createElement('div');
+  d.className = 'pill'; d.textContent = text;
+  $('log').appendChild(d); scrollDown();
+}
+function dayLabel(ts){
+  const d = new Date(ts), now = new Date();
+  const k = x => x.toDateString();
+  if(k(d) === k(now)) return 'Hoje';
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if(k(d) === k(y)) return 'Ontem';
+  return d.toLocaleDateString('pt-BR', {day:'2-digit', month:'long'});
+}
+function addMsg(m){
+  if(m.kind === 'delete'){
+    hiddenAll.add(m.target); localStorage.setItem('canal-hidden-all', JSON.stringify([...hiddenAll]));
+    const target = document.querySelector(`[data-mid="${CSS.escape(m.target)}"]`);
+    if(target) target.remove();
+    return;
+  }
+  if(hiddenLocal.has(m.mid) || hiddenAll.has(m.mid)) return;
+  const mine = m.u === myId;
+  const day = new Date(m.ts).toDateString();
+  if(day !== lastDay){ pill(dayLabel(m.ts)); lastDay = day; lastUser = null; }
+
+  const row = document.createElement('div');
+  row.className = 'row ' + (mine ? 'me' : 'them') + (lastUser !== m.u ? ' first' : '');
+  row.dataset.mid = m.mid;
+  const b = document.createElement('div'); b.className = 'bubble';
+  if(!mine && lastUser !== m.u){
+    const a = document.createElement('span'); a.className = 'author'; a.textContent = m.n; b.append(a);
+  }
+  if(m.kind === 'audio'){
+    const label = document.createElement('div'); label.className = 'audio-label'; label.textContent = '🎙️ Mensagem de áudio';
+    const player = document.createElement('audio'); player.controls = true; player.preload = 'metadata';
+    player.src = URL.createObjectURL(new Blob([m.bytes], {type:m.mime || 'audio/webm'}));
+    b.append(label, player);
+  } else {
+    const t = document.createElement('span'); t.className = 'txt'; t.textContent = m.t;
+    b.append(t);
+  }
+  const meta = document.createElement('span'); meta.className = 'meta';
+  meta.textContent = new Date(m.ts).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  if(mine){ const k = document.createElement('span'); k.className = 'tick'; k.textContent = '✓✓'; meta.append(k); }
+  b.append(meta);
+  const actions = document.createElement('div'); actions.className = 'msg-actions';
+  const local = document.createElement('button'); local.textContent = 'Apagar aqui';
+  local.onclick = () => { if(confirm('Apagar esta mensagem somente neste aparelho?')) { hiddenLocal.add(m.mid); localStorage.setItem('canal-hidden-local', JSON.stringify([...hiddenLocal])); row.remove(); } };
+  actions.append(local);
+  if(mine){
+    const all = document.createElement('button'); all.textContent = 'Apagar para todos';
+    all.onclick = async () => {
+      if(!confirm('Apagar esta mensagem para todos da sala?')) return;
+      try { await publish({kind:'delete', target:m.mid, u:myId, n:myName, ts:Date.now()}); hiddenAll.add(m.mid); localStorage.setItem('canal-hidden-all', JSON.stringify([...hiddenAll])); row.remove(); }
+      catch { pill('Não foi possível apagar para todos.'); }
+    };
+    actions.append(all);
+  }
+  b.append(actions); row.append(b); $('log').appendChild(row);
+  lastUser = m.u; scrollDown();
+}
+
+async function publish(obj){
+  const body = await encrypt(obj);
+  const r = await fetch(SERVER + topic, {method:'POST', body});
+  if(!r.ok) throw new Error('Falha no envio');
+}
+
+async function sendAudio(blob){
+  // Divide o áudio em mensagens pequenas para respeitar o limite do ntfy.
+  const mid = crypto.randomUUID();
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = ''; for(let i=0;i<bytes.length;i+=0x8000) binary += String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  const data = btoa(binary), size = 1800, total = Math.ceil(data.length/size);
+  await publish({kind:'audio_start', mid, total, mime:blob.type || 'audio/webm', u:myId, n:myName, ts:Date.now()});
+  for(let i=0;i<total;i++) {
+    await publish({kind:'audio_part', mid, i, data:data.slice(i*size,(i+1)*size)});
+    if(i < total - 1) await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  await publish({kind:'audio_end', mid});
+}
+
+
+const seen = new Set();
+function listen(){
+  const es = new EventSource(SERVER + topic + '/sse?since=all');
+  es.onopen = () => $('status').textContent = 'conectado 🔒';
+  es.onerror = () => $('status').textContent = 'reconectando…';
+  es.onmessage = async ev => {
+    let d; try { d = JSON.parse(ev.data); } catch { return; }
+    if(d.event !== 'message' || seen.has(d.id)) return;
+    seen.add(d.id);
+    try {
+      const m = await decrypt(d.message);
+      if(m.kind === 'audio_start'){
+        audioParts.set(m.mid, {meta:m, parts:new Array(m.total), received:0});
+      } else if(m.kind === 'audio_part'){
+        const a = audioParts.get(m.mid); if(a && !a.parts[m.i]){ a.parts[m.i]=m.data; a.received++; }
+      } else if(m.kind === 'audio_end'){
+        const a = audioParts.get(m.mid);
+        if(a && a.received === a.meta.total){
+          const raw = atob(a.parts.join('')), bytes = new Uint8Array(raw.length);
+          for(let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
+          addMsg({kind:'audio', mid:m.mid, u:a.meta.u, n:a.meta.n, ts:a.meta.ts, mime:a.meta.mime, bytes});
+        }
+        audioParts.delete(m.mid);
+      } else if(m.kind === 'text' || m.kind === 'delete') addMsg(m);
+      else if(!m.kind) addMsg({...m, kind:'text', mid:m.mid || d.id});
+    } catch { pill('Mensagem ilegível (senha diferente?)'); }
+  };
+}
+
+/* login persistente: guarda a chave (não a senha) no aparelho */
+const idb = () => new Promise((res, rej) => {
+  const r = indexedDB.open('canal', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('s');
+  r.onsuccess = () => res(r.result);
+  r.onerror = () => rej(r.error);
+});
+async function saveSession(s){ try{ const db = await idb(); db.transaction('s','readwrite').objectStore('s').put(s,'session'); }catch{} }
+async function clearSession(){ try{ const db = await idb(); db.transaction('s','readwrite').objectStore('s').delete('session'); }catch{} }
+async function loadSession(){
+  try{
+    const db = await idb();
+    return await new Promise(res => {
+      const q = db.transaction('s').objectStore('s').get('session');
+      q.onsuccess = () => res(q.result); q.onerror = () => res(null);
+    });
+  }catch{ return null; }
+}
+
+function enter(label){
+  $('title').textContent = label;
+  $('av').textContent = (label[0] || 'C').toUpperCase();
+  $('login').hidden = true; $('chat').hidden = false;
+  pill('🔒 Mensagens criptografadas. Elas somem após cerca de 12 horas.');
+  listen();
+}
+
+async function start(){
+  const label = $('room').value.trim(), room = label.toLowerCase(), pass = $('pass').value;
+  myName = $('name').value.trim() || 'Eu';
+  if(!room || !pass) return;
+  $('go').disabled = true;
+  key = await deriveKey(pass, room);
+  topic = 'cs' + await sha(room + '|' + pass);
+  await saveSession({name: myName, label, topic, key});
+  enter(label);
+}
+
+$('go').onclick = start;
+$('out').onclick = async () => {
+  if(!confirm('Sair neste aparelho? Você vai precisar digitar a senha de novo.')) return;
+  await clearSession(); location.reload();
+};
+(async () => {
+  const s = await loadSession();
+  if(s && s.key){ myName = s.name; key = s.key; topic = s.topic; enter(s.label); }
+})();
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  const t = $('msg').value.trim();
+  if(!t) return;
+  $('msg').value = ''; $('msg').focus();
+  try {
+    await publish({kind:'text', mid:crypto.randomUUID(), u:myId, n:myName, t, ts:Date.now()});
+  } catch { pill('Não foi possível enviar. Verifique a conexão.'); }
+};
+
+function setRecordingUI(active){
+  const button = $('record');
+  const status = $('recordingStatus');
+  if(active){
+    status.hidden = false;
+    button.style.background = '#c62828';
+    button.title = 'Parar e enviar áudio';
+    button.setAttribute('aria-label','Parar gravação');
+  }else{
+    status.hidden = true;
+    button.style.background = 'var(--head)';
+    button.title = 'Gravar áudio';
+    button.setAttribute('aria-label','Gravar áudio');
+    if(recordingTimer) clearInterval(recordingTimer);
+    recordingTimer = null;
+  }
+}
+
+function updateRecordingTime(){
+  const seconds = Math.floor((Date.now() - recordingStarted) / 1000);
+  const mm = String(Math.floor(seconds / 60)).padStart(2,'0');
+  const ss = String(seconds % 60).padStart(2,'0');
+  $('recordingText').textContent = `Gravando ${mm}:${ss} — toque no microfone para enviar`;
+}
+
+$('record').onclick = async () => {
+  const button = $('record');
+  if(recorder && recorder.state === 'recording'){
+    button.disabled = true;
+    $('recordingText').textContent = 'Finalizando gravação…';
+    recorder.stop();
+    return;
+  }
+  if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder){
+    pill('Este navegador não oferece gravação de áudio. Abra o Canal no Safari ou Chrome atualizado usando HTTPS.');
+    return;
+  }
+  try{
+    recordingStream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const candidates = ['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'];
+    const mime = candidates.find(x => MediaRecorder.isTypeSupported(x));
+    recorder = new MediaRecorder(recordingStream, mime ? {mimeType:mime} : undefined);
+    const activeRecorder = recorder;
+    const chunks = [];
+    activeRecorder.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+    activeRecorder.onerror = () => {
+      pill('O navegador encontrou um erro durante a gravação. Tente novamente.');
+      recordingStream?.getTracks().forEach(t => t.stop());
+      recordingStream = null;
+      setRecordingUI(false);
+      button.disabled = false;
+    };
+    activeRecorder.onstop = async () => {
+      recordingStream?.getTracks().forEach(t => t.stop());
+      recordingStream = null;
+      setRecordingUI(false);
+      button.disabled = false;
+      if(!chunks.length){ pill('A gravação ficou vazia. Tente novamente.'); return; }
+      const blob = new Blob(chunks, {type:activeRecorder.mimeType || 'audio/mp4'});
+      // Limite conservador para evitar bloqueio por tamanho/limite de envio do ntfy.
+      if(blob.size > 120000){
+        pill('Áudio passou de 120 KB. Grave um trecho mais curto para conseguir enviar.');
+        return;
+      }
+      pill('Enviando áudio…');
+      try{
+        await sendAudio(blob);
+        pill('Áudio enviado ✓');
+      }catch(err){
+        console.error('Falha ao enviar áudio:', err);
+        pill('Não foi possível enviar o áudio. Verifique a conexão e tente um áudio mais curto.');
+      }
+    };
+    activeRecorder.start(500);
+    recordingStarted = Date.now();
+    setRecordingUI(true);
+    updateRecordingTime();
+    recordingTimer = setInterval(updateRecordingTime, 250);
+  }catch(err){
+    console.error('Falha ao iniciar microfone:', err);
+    recordingStream?.getTracks().forEach(t => t.stop());
+    recordingStream = null;
+    setRecordingUI(false);
+    pill(err?.name === 'NotAllowedError'
+      ? 'Permissão do microfone negada. Libere o microfone para este site nos ajustes do navegador.'
+      : 'Não foi possível iniciar o microfone. Confira a permissão e se o site está em HTTPS.');
+  }
+};
+
+</script>
+</body>
+</html>
