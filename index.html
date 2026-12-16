@@ -71,16 +71,43 @@ form input::placeholder{color:var(--mute)}
 #newRoomBtn{margin:16px}
 .btn.ghost{background:transparent;color:var(--mute);font-weight:500}
 .back{background:none;border:0;color:inherit;font-size:22px;padding:4px 2px;cursor:pointer;line-height:1}
+.seg{display:flex;background:var(--bar);border-radius:22px;padding:3px}
+.seg button{flex:1;border:0;background:transparent;font:inherit;font-weight:600;color:var(--mute);padding:9px;border-radius:19px;cursor:pointer}
+.seg button.on{background:var(--send);color:#fff}
+.who{cursor:pointer}
+#members{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:end center;z-index:5}
+#members[hidden]{display:none!important}
+.members-card{background:var(--them);color:var(--text);width:min(720px,100%);max-height:75vh;overflow:auto;border-radius:16px 16px 0 0;padding:20px;display:flex;flex-direction:column;gap:12px}
+.members-card h2{margin:0;font-size:18px;font-weight:600}
+.member{display:flex;align-items:center;gap:12px;padding:6px 0}
+.member .avatar{width:38px;height:38px;font-size:16px}
+.member small{display:block;color:var(--mute)}
+.attach{background:var(--input);color:var(--mute)}
+#attachMenu{display:flex;gap:8px;padding:8px;background:var(--bar);flex-shrink:0}
+#attachMenu[hidden]{display:none!important}
+#attachMenu button{flex:1;border:0;border-radius:12px;background:var(--them);color:var(--text);font:inherit;font-weight:600;padding:14px 8px;cursor:pointer;box-shadow:0 1px 1px rgba(0,0,0,.12)}
+#attachMenu small{display:block;color:var(--mute);font-weight:400;font-size:12px;margin-top:2px}
+.file-btn{display:flex;align-items:center;gap:10px;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;padding:4px 2px;text-align:left;max-width:100%}
+.file-btn .fic{width:42px;height:42px;border-radius:50%;background:var(--send);color:#fff;display:grid;place-items:center;font-size:18px;flex-shrink:0}
+.file-btn .fname{font-weight:600;word-break:break-all}
+.file-btn small{display:block;color:var(--mute);font-size:12px}
+.file-btn:disabled{opacity:.6}
+.bubble img,.bubble video{display:block;max-width:min(320px,72vw);max-height:380px;border-radius:6px;margin:2px 0 4px}
+.file-dl{display:inline-block;margin:4px 0;color:var(--send);font-weight:600;text-decoration:none}
 </style>
 </head>
 <body>
 <section id="login">
   <div class="hero"><h1>Canal</h1><p>Suas salas</p></div>
   <div id="rooms"></div>
-  <button class="btn" id="newRoomBtn" type="button">Nova sala</button>
+  <button class="btn" id="newRoomBtn" type="button">Nova conversa</button>
   <div class="card" id="newRoomCard" hidden>
+    <div class="seg" role="tablist">
+      <button type="button" id="typeRoom" class="on">Sala</button>
+      <button type="button" id="typeGroup">Grupo</button>
+    </div>
     <div><label for="name">Seu nome</label><input id="name" autocomplete="off"></div>
-    <div><label for="room">Nome da sala</label><input id="room" autocomplete="off" autocapitalize="none"></div>
+    <div><label for="room" id="roomLabel">Nome da sala</label><input id="room" autocomplete="off" autocapitalize="none"></div>
     <div><label for="pass">Senha</label><input id="pass" type="password" autocomplete="off"></div>
     <button class="btn" id="go">Entrar</button>
     <button class="btn ghost" id="cancelNew" type="button">Cancelar</button>
@@ -92,7 +119,7 @@ form input::placeholder{color:var(--mute)}
   <div class="top">
     <button class="back" id="back" type="button" aria-label="Voltar para as salas">‹</button>
     <div class="avatar" id="av">C</div>
-    <div class="who"><b id="title">Canal</b><span id="status">conectando…</span></div>
+    <div class="who" id="who"><b id="title">Canal</b><span id="status">conectando…</span></div>
   </div>
   <div id="log"><button id="loadMore" type="button" hidden>Carregar mensagens anteriores</button></div>
   <div id="recordingStatus" hidden><span class="dot"></span><span id="recordingText">Gravando 00:00</span></div>
@@ -101,11 +128,29 @@ form input::placeholder{color:var(--mute)}
       <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21h2v-3.07A7 7 0 0 0 19 11z"/></svg>
     </button>
     <input id="msg" placeholder="Mensagem" autocomplete="off" enterkeyhint="send">
+    <button class="send attach" type="button" id="attach" aria-label="Anexar" title="Anexar">
+      <svg viewBox="0 0 24 24"><path d="M16.5 6v11.5a4 4 0 0 1-8 0V5a2.5 2.5 0 0 1 5 0v10.5a1.5 1.5 0 0 1-3 0V6H9v9.5a3 3 0 0 0 6 0V5a4 4 0 0 0-8 0v12.5a5.5 5.5 0 0 0 11 0V6z"/></svg>
+    </button>
     <button class="send" aria-label="Enviar" type="submit">
       <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
     </button>
   </form>
+  <div id="attachMenu" hidden>
+    <button type="button" id="attachMedia">Foto ou vídeo<small>da galeria ou da câmera</small></button>
+    <button type="button" id="attachDoc">Arquivo<small>documento, PDF, áudio…</small></button>
+  </div>
+  <input type="file" id="fileMedia" accept="image/*,video/*" hidden>
+  <input type="file" id="fileDoc" hidden>
 </section>
+
+<div id="members" hidden>
+  <div class="members-card">
+    <h2 id="membersTitle">Participantes</h2>
+    <div id="membersList"></div>
+    <button class="btn" id="invite" type="button">Copiar convite</button>
+    <button class="btn ghost" id="closeMembers" type="button">Fechar</button>
+  </div>
+</div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -139,6 +184,7 @@ function b64(bytes){
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 let key = null, roomId = null, myName = "", myUid = null;
+let roomType = "room", currentLabel = "", formType = "room";
 let lastUser = null, lastDay = null, unsubscribe = null;
 const PAGE = 100; /* mensagens por página do histórico */
 let oldestDoc = null, hasMoreHistory = false, loadingOlder = false, firstSnapshot = true;
@@ -186,6 +232,12 @@ function fmtDur(sec){
   const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
   const mm = h ? String(m).padStart(2, "0") : String(m);
   return (h ? h + ":" : "") + mm + ":" + String(s).padStart(2, "0");
+}
+function fmtSize(n){
+  if(!n && n !== 0) return "";
+  if(n < 1024) return n + " B";
+  if(n < 1048576) return (n / 1024).toFixed(0) + " KB";
+  return (n / 1048576).toFixed(1).replace(".", ",") + " MB";
 }
 const AUTHOR_COLORS = ["#06a07c","#e91e63","#9c27b0","#3f51b5","#ff5722","#009688","#795548","#607d8b","#c2185b","#1976d2"];
 function authorColor(uid){
@@ -251,7 +303,7 @@ function buildMsg(mid, m, senderUid, first){
   row.className = "row " + (mine ? "me" : "them") + (first ? " first" : "");
   row.dataset.mid = mid;
   const b = document.createElement("div"); b.className = "bubble";
-  if(!mine && first){
+  if(!mine && (first || roomType === "group")){
     const a = document.createElement("span"); a.className = "author";
     a.textContent = m.n || ""; a.style.color = authorColor(senderUid);
     b.append(a);
@@ -276,6 +328,21 @@ function buildMsg(mid, m, senderUid, first){
     small.textContent = fmtDur(m.dur) + " · toque para ouvir";
     info.append(small); btn.append(tri, info);
     btn.onclick = () => loadAudio(m, btn, small);
+    b.append(btn);
+  }else if(m.kind === "file"){
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "file-btn";
+    const fic = document.createElement("span"); fic.className = "fic";
+    fic.textContent = m.mime?.startsWith("image/") ? "🖼️"
+      : m.mime?.startsWith("video/") ? "🎬"
+      : m.mime?.startsWith("audio/") ? "🎵" : "📄";
+    const info = document.createElement("span");
+    const fname = document.createElement("span");
+    fname.className = "fname"; fname.textContent = m.name || "arquivo";
+    const small = document.createElement("small");
+    small.textContent = fmtSize(m.size) + " · toque para abrir";
+    info.append(fname, small); btn.append(fic, info);
+    btn.onclick = () => loadFile(m, btn, small);
     b.append(btn);
   }else{
     const t = document.createElement("span"); t.className = "txt"; t.textContent = m.t || "";
@@ -396,6 +463,43 @@ async function loadAudio(m, btn, small){
   }
 }
 
+async function loadFile(m, btn, small){
+  btn.disabled = true;
+  small.textContent = "baixando…";
+  try{
+    const snap = await getDocs(collection(db, "rooms", roomId, "files", m.fileId, "parts"));
+    const parts = snap.docs.sort((a, b) => a.id.localeCompare(b.id)).map(d => d.data().c);
+    if(parts.length !== m.parts) throw new Error("partes faltando");
+    const plain = await decryptBytes(m.iv, unb64(parts.join("")));
+    const url = URL.createObjectURL(new Blob([plain], { type: m.mime || "application/octet-stream" }));
+    const wrap = document.createElement("div");
+    if(m.mime?.startsWith("image/")){
+      const img = document.createElement("img");
+      img.src = url; img.alt = m.name || "imagem";
+      img.onclick = () => window.open(url, "_blank");
+      wrap.append(img);
+    }else if(m.mime?.startsWith("video/")){
+      const v = document.createElement("video");
+      v.controls = true; v.preload = "metadata"; v.src = url;
+      wrap.append(v);
+    }else if(m.mime?.startsWith("audio/")){
+      const a = document.createElement("audio");
+      a.controls = true; a.preload = "metadata"; a.src = url;
+      wrap.append(a);
+    }
+    const dl = document.createElement("a");
+    dl.className = "file-dl"; dl.href = url; dl.download = m.name || "arquivo";
+    dl.textContent = "⬇ " + (m.name || "arquivo") + " · " + fmtSize(m.size);
+    wrap.append(dl);
+    btn.replaceWith(wrap);
+    scrollDown();
+  }catch(err){
+    console.error(err);
+    btn.disabled = false;
+    small.textContent = "não foi possível baixar · toque para tentar de novo";
+  }
+}
+
 function listen(){
   const q = query(collection(db, "rooms", roomId, "messages"), orderBy("t"), limitToLast(PAGE));
   unsubscribe = onSnapshot(q, snap => {
@@ -435,7 +539,7 @@ function listen(){
 async function writePresence(){
   try{
     await setDoc(doc(db, "rooms", roomId, "presence", myUid), {
-      c: await encryptObj({ n: myName, typing: typingNow, ts: Date.now() }),
+      c: await encryptObj({ n: myName, typing: typingNow, type: roomType, ts: Date.now() }),
       u: myUid, t: serverTimestamp()
     });
   }catch{ /* presença é enfeite: se falhar, a conversa continua */ }
@@ -453,11 +557,11 @@ function updateStatus(){
     return;
   }
   if(online.length <= 1){
-    $("status").textContent = "só você na sala por enquanto";
+    $("status").textContent = roomType === "group" ? "só você no grupo por enquanto" : "só você na sala por enquanto";
     return;
   }
   const names = online.map(p => p.uid === myUid ? "você" : p.name);
-  $("status").textContent = `${online.length} na sala · ${names.slice(0, 4).join(", ")}${names.length > 4 ? "…" : ""}`;
+  $("status").textContent = `${online.length} ${roomType === "group" ? "participantes" : "na sala"} · ${names.slice(0, 4).join(", ")}${names.length > 4 ? "…" : ""}`;
 }
 function listenPresence(){
   presenceUnsub = onSnapshot(collection(db, "rooms", roomId, "presence"), snap => {
@@ -467,6 +571,7 @@ function listenPresence(){
         if(change.type === "removed"){ participants.delete(uid); continue; }
         try{
           const p = await decryptStr(d.c);
+          if(p.type === "group") roomType = "group";
           const isNew = !participants.has(uid);
           participants.set(uid, {
             name: p.n || "Alguém", typing: !!p.typing,
@@ -503,6 +608,7 @@ function resetChat(){
   $("status").textContent = "conectando…";
 }
 function enter(label){
+  currentLabel = label;
   resetChat();
   $("title").textContent = label;
   $("av").textContent = (label[0] || "C").toUpperCase();
@@ -522,7 +628,7 @@ function enter(label){
 async function openRoom(s){
   try{
     myUid = (await ensureAuth()).uid;
-    myName = s.name; key = s.key; roomId = s.roomId;
+    myName = s.name; key = s.key; roomId = s.roomId; roomType = s.type || "room";
     await upsertRoom(s);
     enter(s.label);
   }catch(err){
@@ -542,9 +648,9 @@ function renderRooms(){
     const info = document.createElement("div"); info.className = "info";
     const b = document.createElement("b"); b.textContent = s.label;
     const small = document.createElement("small");
-    small.textContent = s.last
-      ? "último acesso " + new Date(s.last).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })
-      : "";
+    small.textContent = (s.type === "group" ? "Grupo" : "Sala") + (s.last
+      ? " · último acesso " + new Date(s.last).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })
+      : "");
     info.append(b, small);
     const remove = document.createElement("button");
     remove.type = "button"; remove.className = "room-remove";
@@ -580,7 +686,8 @@ async function start(){
     /* O ID da sala no Firebase é um hash: nem o nome da sala nem a
        senha ficam guardados no banco. */
     roomId = "r_" + (await shaHex(room + "|" + pass)).slice(0, 40);
-    await upsertRoom({ name: myName, label, roomId, key });
+    roomType = formType;
+    await upsertRoom({ name: myName, label, roomId, key, type: roomType });
     enter(label);
   }catch(err){
     console.error(err);
@@ -598,6 +705,58 @@ $("newRoomBtn").onclick = () => {
   $("room").focus();
 };
 $("cancelNew").onclick = () => renderRooms();
+function setFormType(type){
+  formType = type;
+  $("typeRoom").classList.toggle("on", type === "room");
+  $("typeGroup").classList.toggle("on", type === "group");
+  $("roomLabel").textContent = type === "group" ? "Nome do grupo" : "Nome da sala";
+  $("go").textContent = type === "group" ? "Criar ou entrar no grupo" : "Entrar";
+}
+$("typeRoom").onclick = () => setFormType("room");
+$("typeGroup").onclick = () => setFormType("group");
+function renderMembers(){
+  const now = Date.now();
+  const online = [...participants.entries()]
+    .filter(([, p]) => now - p.lastSeen < 90000)
+    .map(([uid, p]) => ({ uid, ...p }))
+    .sort((a, b) => (a.uid === myUid ? -1 : b.uid === myUid ? 1 : a.name.localeCompare(b.name)));
+  $("membersTitle").textContent = roomType === "group"
+    ? `${currentLabel} · ${online.length} participantes`
+    : `${currentLabel} · ${online.length} na sala`;
+  const list = $("membersList");
+  list.replaceChildren();
+  for(const p of online){
+    const row = document.createElement("div"); row.className = "member";
+    const av = document.createElement("div");
+    av.className = "avatar"; av.textContent = (p.name[0] || "?").toUpperCase();
+    av.style.background = authorColor(p.uid); av.style.color = "#fff";
+    const info = document.createElement("div");
+    info.textContent = p.uid === myUid ? p.name + " (você)" : p.name;
+    const small = document.createElement("small");
+    small.textContent = p.typing ? "digitando…" : "na conversa agora";
+    info.append(small);
+    row.append(av, info);
+    list.append(row);
+  }
+  if(!online.length) list.textContent = "Ninguém por aqui agora.";
+}
+$("who").onclick = () => { renderMembers(); $("members").hidden = false; };
+$("closeMembers").onclick = () => { $("members").hidden = true; };
+$("members").addEventListener("click", e => {
+  if(e.target === $("members")) $("members").hidden = true;
+});
+$("invite").onclick = async () => {
+  const param = roomType === "group" ? "grupo" : "sala";
+  const link = location.origin + location.pathname + "#" + param + "=" + encodeURIComponent(currentLabel);
+  const text = roomType === "group"
+    ? `Entra no grupo "${currentLabel}": ${link}`
+    : `Entra na sala "${currentLabel}": ${link}`;
+  try{
+    await navigator.clipboard.writeText(text);
+    $("invite").textContent = "Convite copiado";
+    setTimeout(() => { $("invite").textContent = "Copiar convite"; }, 2000);
+  }catch{ prompt("Copie o convite:", text); }
+};
 $("back").onclick = async () => {
   const leaving = roomId;
   resetChat();
@@ -621,6 +780,47 @@ $("f").onsubmit = async e => {
   try{ await publish({ kind: "text", n: myName, t, ts: Date.now() }); }
   catch{ pill("Não foi possível enviar. Verifique a conexão."); }
 };
+
+/* Anexos: foto, vídeo ou arquivo, criptografados e fatiados igual
+   ao áudio longo. Só baixam quando alguém toca para abrir. */
+async function sendAttachment(file){
+  if(file.size > 15000000){
+    pill("Arquivo passou de 15 MB. Envie um menor.");
+    return;
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const { iv, cipher } = await encryptBytes(bytes);
+  const text = b64(cipher), SIZE = 700000;
+  const total = Math.ceil(text.length / SIZE);
+  const fileId = crypto.randomUUID();
+  const note = document.createElement("div");
+  note.className = "pill"; $("log").appendChild(note); scrollDown();
+  try{
+    for(let i = 0; i < total; i++){
+      note.textContent = `Enviando ${file.name}… ${Math.round(i / total * 100)}%`;
+      await setDoc(
+        doc(db, "rooms", roomId, "files", fileId, "parts", String(i).padStart(4, "0")),
+        { c: text.slice(i * SIZE, (i + 1) * SIZE), u: myUid, t: serverTimestamp() });
+    }
+    await publish({ kind: "file", n: myName, ts: Date.now(),
+      name: file.name, mime: file.type || "application/octet-stream",
+      size: file.size, fileId, parts: total, iv: b64(iv) });
+    note.textContent = "Anexo enviado ✓";
+  }catch(err){
+    console.error("Falha ao enviar anexo:", err);
+    note.textContent = "Não foi possível enviar o anexo. Verifique a conexão.";
+  }
+}
+$("attach").onclick = () => { $("attachMenu").hidden = !$("attachMenu").hidden; };
+$("attachMedia").onclick = () => { $("attachMenu").hidden = true; $("fileMedia").click(); };
+$("attachDoc").onclick = () => { $("attachMenu").hidden = true; $("fileDoc").click(); };
+for(const id of ["fileMedia", "fileDoc"]){
+  $(id).addEventListener("change", async e => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if(file) await sendAttachment(file);
+  });
+}
 
 /* Áudio longo: criptografa, fatia em documentos de ~700 mil
    caracteres e só publica a mensagem quando todos os pedaços
@@ -725,6 +925,16 @@ $("record").onclick = async () => {
   await loadRooms();
   renderRooms();
   onAuthStateChanged(auth, u => { if(u) myUid = u.uid; });
+  const invite = new URLSearchParams(location.hash.slice(1));
+  const groupName = invite.get("grupo"), roomName = invite.get("sala");
+  if(groupName || roomName){
+    setFormType(groupName ? "group" : "room");
+    $("newRoomCard").hidden = false;
+    $("newRoomBtn").hidden = true;
+    $("room").value = groupName || roomName;
+    if(savedRooms[0]?.name) $("name").value = savedRooms[0].name;
+    $("pass").focus();
+  }
 })();
 </script>
 </body>

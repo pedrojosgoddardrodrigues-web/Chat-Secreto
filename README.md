@@ -30,11 +30,18 @@ Como a privacidade funciona:
   aparelho, como uma lista de conversas. Toque numa sala para abrir
   com o histórico dela, volte com a seta e entre em outra. O ×
   remove a sala só deste aparelho; o histórico continua guardado.
-- **Sala em grupo**: quantas pessoas quiserem entram com a mesma
-  sala e senha, cada uma com seu nome. O topo mostra quem está na
-  sala e quem está digitando, cada pessoa tem uma cor no nome e
-  aparece um aviso quando alguém entra. Convidar é só passar o
-  nome da sala e a senha.
+- **Anexos**: o clipe ao lado da caixa de mensagem abre as opções
+  **Foto ou vídeo** e **Arquivo** (documento, PDF, áudio, qualquer
+  tipo), até 15 MB por anexo. Vai criptografado e fatiado igual ao
+  áudio longo, e só baixa quando alguém toca para abrir; foto e
+  vídeo abrem na própria conversa.
+- **Grupos**: em Nova conversa, escolha **Grupo**, dê um nome e uma
+  senha. Quantas pessoas quiserem entram com o mesmo nome e senha,
+  cada uma com seu nome e uma cor própria, sempre identificada nas
+  mensagens. Toque no topo da conversa para ver os participantes
+  que estão online e copiar o convite, que já abre o site com o
+  nome do grupo preenchido; a senha você passa por outro canal.
+  Salas funcionam do mesmo jeito, para conversas menores.
 
 ## 1. Firebase (uma vez só)
 

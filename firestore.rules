@@ -57,5 +57,19 @@ service cloud.firestore {
         && request.resource.data.t == request.time;
       allow update, delete: if false;
     }
+    // Pedacos de anexo (foto, video ou arquivo), criptografados.
+    // A mensagem guarda o fileId; so baixa quando alguem abre.
+    match /rooms/{roomId}/files/{fileId}/parts/{partId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['c', 'u', 't'])
+        && request.resource.data.u == request.auth.uid
+        && request.resource.data.c is string
+        && request.resource.data.c.size() > 0
+        && request.resource.data.c.size() < 950000
+        && request.resource.data.t == request.time;
+      allow update, delete: if false;
+    }
+
   }
 }
