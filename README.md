@@ -26,6 +26,10 @@ Como a privacidade funciona:
   então dá para mandar dezenas de minutos, até 15 MB por áudio.
   Os pedaços só são baixados quando alguém aperta o play, para o
   histórico abrir rápido mesmo cheio de áudios.
+- **Várias salas**: a tela inicial lista as salas salvas no
+  aparelho, como uma lista de conversas. Toque numa sala para abrir
+  com o histórico dela, volte com a seta e entre em outra. O ×
+  remove a sala só deste aparelho; o histórico continua guardado.
 - **Sala em grupo**: quantas pessoas quiserem entram com a mesma
   sala e senha, cada uma com seu nome. O topo mostra quem está na
   sala e quem está digitando, cada pessoa tem uma cor no nome e
@@ -73,21 +77,3 @@ no `index.html` pelo que o console mostrar.
 4. Teste "apagar para todos" numa mensagem sua: ela some para todos.
 5. Se aparecer "Falta ativar o login anônimo", volte ao passo 1.1.
    Se aparecer "O Firebase recusou o acesso", volte ao passo 1.2.
-
-## Avisos honestos
-
-- **O repositório não é secreto de verdade**: ele é público (dá para
-  abrir sem login), então qualquer pessoa pode ver o código e a
-  configuração do Firebase — isso é normal e a `apiKey` é pública por
-  natureza. O que protege a conversa é a **senha da sala**: use uma
-  senha longa, que não seja o nome de ninguém nem uma data, e passe
-  ela para a outra pessoa por outro canal.
-- Quem souber a sala e a senha entra no grupo e lê o histórico
-  inteiro. Trocar a senha cria uma sala nova e vazia;
-  as mensagens antigas ficam no banco, criptografadas e ilegíveis
-  sem a senha antiga.
-- As mensagens não expiram mais. Para limpar uma sala de verdade,
-  apague os documentos dela em **Firestore Database > Dados > rooms**
-  no console (você vai ver só códigos criptografados).
-- "Apagar para todos" só funciona no aparelho que enviou a mensagem,
-  porque é ele que tem a identidade anônima dona dela.

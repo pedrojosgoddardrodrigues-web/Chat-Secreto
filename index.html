@@ -59,26 +59,40 @@ form input{flex:1;min-width:0;font:inherit;color:var(--text);background:var(--in
 form input::placeholder{color:var(--mute)}
 .send{width:46px;height:46px;border-radius:50%;border:0;background:var(--send);color:#fff;display:grid;place-items:center;cursor:pointer;flex-shrink:0}
 .send svg{width:22px;height:22px;fill:currentColor}
+#rooms{background:var(--them);margin:-32px 16px 0;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.2);overflow:hidden}
+#rooms:empty{display:none}
+.room-item{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-bottom:1px solid var(--bar);font:inherit;color:var(--text);text-align:left;padding:12px 14px;cursor:pointer}
+.room-item:last-child{border-bottom:0}
+.room-item .avatar{background:var(--send);color:#fff}
+.room-item .info{flex:1;min-width:0}
+.room-item b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-item small{color:var(--mute);font-size:12.5px}
+.room-remove{background:none;border:0;color:var(--mute);font-size:18px;padding:6px;cursor:pointer}
+#newRoomBtn{margin:16px}
+.btn.ghost{background:transparent;color:var(--mute);font-weight:500}
+.back{background:none;border:0;color:inherit;font-size:22px;padding:4px 2px;cursor:pointer;line-height:1}
 </style>
 </head>
 <body>
 <section id="login">
-  <div class="hero"><h1>Canal</h1><p>Sala privada em grupo</p></div>
-  <div class="card">
+  <div class="hero"><h1>Canal</h1><p>Suas salas</p></div>
+  <div id="rooms"></div>
+  <button class="btn" id="newRoomBtn" type="button">Nova sala</button>
+  <div class="card" id="newRoomCard" hidden>
     <div><label for="name">Seu nome</label><input id="name" autocomplete="off"></div>
     <div><label for="room">Nome da sala</label><input id="room" autocomplete="off" autocapitalize="none"></div>
     <div><label for="pass">Senha</label><input id="pass" type="password" autocomplete="off"></div>
     <button class="btn" id="go">Entrar</button>
+    <button class="btn ghost" id="cancelNew" type="button">Cancelar</button>
   </div>
   <p id="err" hidden></p>
-  <p class="note">🔒 As mensagens são criptografadas no seu aparelho antes de ir para o Firebase. Só quem usa a mesma sala e a mesma senha consegue ler. Use uma senha longa.</p>
 </section>
 
 <section id="chat" hidden>
   <div class="top">
+    <button class="back" id="back" type="button" aria-label="Voltar para as salas">‹</button>
     <div class="avatar" id="av">C</div>
     <div class="who"><b id="title">Canal</b><span id="status">conectando…</span></div>
-    <button class="out" id="out">Sair</button>
   </div>
   <div id="log"><button id="loadMore" type="button" hidden>Carregar mensagens anteriores</button></div>
   <div id="recordingStatus" hidden><span class="dot"></span><span id="recordingText">Gravando 00:00</span></div>
@@ -187,16 +201,34 @@ const idb = () => new Promise((res, rej) => {
   r.onsuccess = () => res(r.result);
   r.onerror = () => rej(r.error);
 });
-async function saveSession(s){ try{ const d = await idb(); d.transaction("s","readwrite").objectStore("s").put(s, "session"); }catch{} }
-async function clearSession(){ try{ const d = await idb(); d.transaction("s","readwrite").objectStore("s").delete("session"); }catch{} }
-async function loadSession(){
+/* Salas salvas neste aparelho: nome, chave derivada e último acesso.
+   A senha nunca é guardada. O histórico de cada sala fica no
+   Firebase e volta ao abrir a sala. */
+let savedRooms = [];
+async function idbGet(k){
   try{
     const d = await idb();
     return await new Promise(res => {
-      const q = d.transaction("s").objectStore("s").get("session");
+      const q = d.transaction("s").objectStore("s").get(k);
       q.onsuccess = () => res(q.result); q.onerror = () => res(null);
     });
   }catch{ return null; }
+}
+async function persistRooms(){
+  try{ const d = await idb(); d.transaction("s","readwrite").objectStore("s").put(savedRooms, "rooms"); }catch{}
+}
+async function loadRooms(){
+  savedRooms = await idbGet("rooms") || [];
+  if(!savedRooms.length){
+    const old = await idbGet("session"); /* versão de uma sala só */
+    if(old && old.key && old.roomId) savedRooms = [{ ...old, last: Date.now() }];
+  }
+  return savedRooms;
+}
+async function upsertRoom(s){
+  savedRooms = savedRooms.filter(r => r.roomId !== s.roomId);
+  savedRooms.unshift({ ...s, last: Date.now() });
+  await persistRooms();
 }
 
 function scrollDown(){ const l = $("log"); l.scrollTop = l.scrollHeight; }
@@ -421,7 +453,7 @@ function updateStatus(){
     return;
   }
   if(online.length <= 1){
-    $("status").textContent = "conectado 🔒 · só você na sala por enquanto";
+    $("status").textContent = "só você na sala por enquanto";
     return;
   }
   const names = online.map(p => p.uid === myUid ? "você" : p.name);
@@ -454,18 +486,82 @@ async function publish(obj){
   await addDoc(collection(db, "rooms", roomId, "messages"), { c, u: myUid, t: serverTimestamp() });
 }
 
+let unloadHooked = false;
+function resetChat(){
+  if(unsubscribe) unsubscribe();
+  if(presenceUnsub) presenceUnsub();
+  if(heartbeat) clearInterval(heartbeat);
+  unsubscribe = presenceUnsub = heartbeat = null;
+  rendered.clear(); participants.clear();
+  lastUser = lastDay = oldestDoc = null;
+  hasMoreHistory = loadingOlder = false;
+  firstSnapshot = presenceFirst = true;
+  typingNow = false;
+  const btn = $("loadMore");
+  btn.hidden = true;
+  $("log").replaceChildren(btn);
+  $("status").textContent = "conectando…";
+}
 function enter(label){
+  resetChat();
   $("title").textContent = label;
   $("av").textContent = (label[0] || "C").toUpperCase();
   $("login").hidden = true; $("chat").hidden = false;
-  pill("🔒 Sala em grupo criptografada. Quem tiver a mesma sala e senha entra na conversa.");
   listen();
   writePresence();
   listenPresence();
   heartbeat = setInterval(() => { writePresence(); updateStatus(); }, 30000);
-  window.addEventListener("beforeunload", () => {
-    deleteDoc(doc(db, "rooms", roomId, "presence", myUid)).catch(() => {});
-  });
+  if(!unloadHooked){
+    unloadHooked = true;
+    window.addEventListener("beforeunload", () => {
+      if(roomId && myUid)
+        deleteDoc(doc(db, "rooms", roomId, "presence", myUid)).catch(() => {});
+    });
+  }
+}
+async function openRoom(s){
+  try{
+    myUid = (await ensureAuth()).uid;
+    myName = s.name; key = s.key; roomId = s.roomId;
+    await upsertRoom(s);
+    enter(s.label);
+  }catch(err){
+    console.error(err);
+    showErr("Não foi possível entrar. Verifique a internet e tente de novo.");
+  }
+}
+function renderRooms(){
+  const box = $("rooms");
+  box.replaceChildren();
+  const rooms = [...savedRooms].sort((a, b) => (b.last || 0) - (a.last || 0));
+  for(const s of rooms){
+    const item = document.createElement("div");
+    item.className = "room-item";
+    const av = document.createElement("div");
+    av.className = "avatar"; av.textContent = (s.label[0] || "C").toUpperCase();
+    const info = document.createElement("div"); info.className = "info";
+    const b = document.createElement("b"); b.textContent = s.label;
+    const small = document.createElement("small");
+    small.textContent = s.last
+      ? "último acesso " + new Date(s.last).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })
+      : "";
+    info.append(b, small);
+    const remove = document.createElement("button");
+    remove.type = "button"; remove.className = "room-remove";
+    remove.textContent = "×"; remove.title = "Remover deste aparelho";
+    remove.onclick = async e => {
+      e.stopPropagation();
+      if(!confirm(`Remover a sala "${s.label}" deste aparelho? O histórico continua guardado e volta se entrar com a mesma sala e senha.`)) return;
+      savedRooms = savedRooms.filter(r => r.roomId !== s.roomId);
+      await persistRooms();
+      renderRooms();
+    };
+    item.append(av, info, remove);
+    item.onclick = () => openRoom(s);
+    box.append(item);
+  }
+  $("newRoomCard").hidden = rooms.length > 0;
+  $("newRoomBtn").hidden = rooms.length === 0;
 }
 function showErr(text){ const e = $("err"); e.textContent = text; e.hidden = !text; }
 async function ensureAuth(){
@@ -484,7 +580,7 @@ async function start(){
     /* O ID da sala no Firebase é um hash: nem o nome da sala nem a
        senha ficam guardados no banco. */
     roomId = "r_" + (await shaHex(room + "|" + pass)).slice(0, 40);
-    await saveSession({ name: myName, label, roomId, key });
+    await upsertRoom({ name: myName, label, roomId, key });
     enter(label);
   }catch(err){
     console.error(err);
@@ -495,13 +591,22 @@ async function start(){
 }
 
 $("go").onclick = start;
-$("out").onclick = async () => {
-  if(!confirm("Sair neste aparelho? Você vai precisar digitar a senha de novo.")) return;
-  if(unsubscribe) unsubscribe();
-  if(presenceUnsub) presenceUnsub();
-  if(heartbeat) clearInterval(heartbeat);
-  try{ await deleteDoc(doc(db, "rooms", roomId, "presence", myUid)); }catch{}
-  await clearSession(); location.reload();
+$("newRoomBtn").onclick = () => {
+  $("newRoomCard").hidden = false;
+  $("newRoomBtn").hidden = true;
+  if(savedRooms[0]?.name) $("name").value = savedRooms[0].name;
+  $("room").focus();
+};
+$("cancelNew").onclick = () => renderRooms();
+$("back").onclick = async () => {
+  const leaving = roomId;
+  resetChat();
+  roomId = null;
+  if(leaving && myUid){
+    try{ await deleteDoc(doc(db, "rooms", leaving, "presence", myUid)); }catch{}
+  }
+  $("chat").hidden = true; $("login").hidden = false;
+  renderRooms();
 };
 $("msg").addEventListener("input", () => {
   if(!typingNow){ typingNow = true; writePresence(); }
@@ -615,17 +720,11 @@ $("record").onclick = async () => {
   }
 };
 
-/* Volta direto para a conversa se já entrou neste aparelho. */
+/* Abre na lista de salas salvas neste aparelho. */
 (async () => {
-  const s = await loadSession();
-  if(!s || !s.key || !s.roomId) return;
-  try{
-    const user = await new Promise(res => {
-      const off = onAuthStateChanged(auth, u => { off(); res(u); });
-    }) || await ensureAuth();
-    myUid = user.uid; myName = s.name; key = s.key; roomId = s.roomId;
-    enter(s.label);
-  }catch{ /* fica na tela de login */ }
+  await loadRooms();
+  renderRooms();
+  onAuthStateChanged(auth, u => { if(u) myUid = u.uid; });
 })();
 </script>
 </body>
